@@ -39,8 +39,26 @@
       --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.10);
     }
 
+    [data-theme="dark"] {
+        --color-bg:             #121212;
+        --color-surface:        #1e1e1e;
+        --color-surface-hover:  #2a2a2a;
+        --color-border:         #2e2e2e;
+        --color-text-primary:   #f0f0f0;
+        --color-text-secondary: #999999;
+        --color-text-muted:     #555555;
+        --color-accent:         #818cf8;
+        --color-accent-hover:   #6366f1;
+        --color-danger:         #f87171;
+        --color-danger-hover:   #ef4444;
+        --color-complete:       #4ade80;
+
+        --shadow-sm:  0 1px 3px rgba(0, 0, 0, 0.3);
+        --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --color-bg:             #121212;
         --color-surface:        #1e1e1e;
         --color-surface-hover:  #2a2a2a;
@@ -257,9 +275,56 @@
       color: var(--color-text-secondary);
       text-align: right;
     }
+
+    /* ─── Theme toggle ───────────────────────────────────────────── */
+    .theme-toggle {
+      position: fixed;
+      top: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      color: var(--color-text-secondary);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--color-surface-hover);
+      color: var(--color-text-primary);
+    }
+
+    .theme-toggle svg { pointer-events: none; }
+
+    /* hide the icon that doesn't apply to the current mode */
+    [data-theme="light"] .icon-moon { display: none; }
+    [data-theme="dark"]  .icon-sun  { display: none; }
+    /* before any explicit theme is set, rely on system preference */
+    :root:not([data-theme]) .icon-moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) .icon-moon { display: block; }
+      :root:not([data-theme]) .icon-sun  { display: none; }
+    }
   </style>
 </head>
 <body>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark/light mode">
+    <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  </button>
   <main class="app">
     <header class="app-header">
       <h1 class="app-title">My tasks</h1>
@@ -386,6 +451,27 @@
       input.value = "";
       addBtn.disabled = true;
       input.focus();
+    });
+
+    // ─── Theme toggle ─────────────────────────────────────────────────
+    const themeBtn = document.getElementById("theme-toggle");
+    const root = document.documentElement;
+
+    function getSystemTheme() {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      localStorage.setItem("theme", theme);
+    }
+
+    // Load saved preference, fall back to system
+    applyTheme(localStorage.getItem("theme") || getSystemTheme());
+
+    themeBtn.addEventListener("click", () => {
+      const current = root.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
     });
 
     // ─── Init ─────────────────────────────────────────────────────────
