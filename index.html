@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo</title>
+  <style>
+    /* ─── Design tokens ──────────────────────────────────────────── */
+    :root {
+      --color-bg:             #f5f5f5;
+      --color-surface:        #ffffff;
+      --color-surface-hover:  #f0f0f0;
+      --color-border:         #e0e0e0;
+      --color-text-primary:   #111111;
+      --color-text-secondary: #777777;
+      --color-text-muted:     #aaaaaa;
+      --color-accent:         #4f46e5;
+      --color-accent-hover:   #4338ca;
+      --color-danger:         #ef4444;
+      --color-danger-hover:   #dc2626;
+      --color-complete:       #22c55e;
+
+      --radius-sm:  4px;
+      --radius-md:  8px;
+      --radius-lg:  12px;
+
+      --space-xs:   4px;
+      --space-sm:   8px;
+      --space-md:   16px;
+      --space-lg:   24px;
+      --space-xl:   40px;
+
+      --font-sans:      -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --font-size-sm:   13px;
+      --font-size-md:   15px;
+      --font-size-lg:   22px;
+
+      --shadow-sm:  0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.10);
+    }
+
+    [data-theme="dark"] {
+        --color-bg:             #121212;
+        --color-surface:        #1e1e1e;
+        --color-surface-hover:  #2a2a2a;
+        --color-border:         #2e2e2e;
+        --color-text-primary:   #f0f0f0;
+        --color-text-secondary: #999999;
+        --color-text-muted:     #555555;
+        --color-accent:         #818cf8;
+        --color-accent-hover:   #6366f1;
+        --color-danger:         #f87171;
+        --color-danger-hover:   #ef4444;
+        --color-complete:       #4ade80;
+
+        --shadow-sm:  0 1px 3px rgba(0, 0, 0, 0.3);
+        --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --color-bg:             #121212;
+        --color-surface:        #1e1e1e;
+        --color-surface-hover:  #2a2a2a;
+        --color-border:         #2e2e2e;
+        --color-text-primary:   #f0f0f0;
+        --color-text-secondary: #999999;
+        --color-text-muted:     #555555;
+        --color-accent:         #818cf8;
+        --color-accent-hover:   #6366f1;
+        --color-danger:         #f87171;
+        --color-danger-hover:   #ef4444;
+        --color-complete:       #4ade80;
+
+        --shadow-sm:  0 1px 3px rgba(0, 0, 0, 0.3);
+        --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    /* ─── Reset ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ─── Base ───────────────────────────────────────────────────── */
+    body {
+      font-family: var(--font-sans);
+      font-size: var(--font-size-md);
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: var(--space-xl) var(--space-md);
+    }
+
+    /* ─── App shell ──────────────────────────────────────────────── */
+    .app {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* ─── Header ─────────────────────────────────────────────────── */
+    .app-header {
+      margin-bottom: var(--space-lg);
+    }
+
+    .app-title {
+      font-size: var(--font-size-lg);
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .app-subtitle {
+      margin-top: var(--space-xs);
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+
+    /* ─── Add form ───────────────────────────────────────────────── */
+    .todo-form {
+      display: flex;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .todo-input {
+      flex: 1;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-md);
+      color: var(--color-text-primary);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .todo-input::placeholder { color: var(--color-text-muted); }
+
+    .todo-input:focus {
+      border-color: var(--color-accent);
+    }
+
+    .btn-add {
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-md);
+      font-weight: 500;
+      color: #fff;
+      background: var(--color-accent);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover:not(:disabled) { background: var(--color-accent-hover); }
+    .btn-add:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ─── Todo list ──────────────────────────────────────────────── */
+    .todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* ─── Todo item ──────────────────────────────────────────────── */
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      transition: background 0.15s;
+    }
+
+    .todo-item:hover { background: var(--color-surface-hover); }
+
+    /* Custom checkbox */
+    .todo-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      position: relative;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .todo-checkbox:checked {
+      background: var(--color-complete);
+      border-color: var(--color-complete);
+    }
+
+    .todo-checkbox:checked::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 0px;
+      width: 5px;
+      height: 9px;
+      border: 2px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg);
+    }
+
+    .todo-label {
+      flex: 1;
+      font-size: var(--font-size-md);
+      line-height: 1.4;
+      cursor: pointer;
+      transition: color 0.15s;
+      word-break: break-word;
+    }
+
+    .todo-item.completed .todo-label {
+      text-decoration: line-through;
+      color: var(--color-text-muted);
+    }
+
+    .btn-delete {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      color: var(--color-text-muted);
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s;
+      opacity: 0;
+    }
+
+    .todo-item:hover .btn-delete,
+    .btn-delete:focus { opacity: 1; }
+
+    .btn-delete:hover {
+      color: var(--color-danger);
+      background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+    }
+
+    .btn-delete svg { pointer-events: none; }
+
+    /* Always show delete on touch devices */
+    @media (hover: none) {
+      .btn-delete { opacity: 1; }
+    }
+
+    /* ─── Empty state ────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: var(--space-xl) 0;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
+    }
+
+    /* ─── Footer count ───────────────────────────────────────────── */
+    .todo-footer {
+      margin-top: var(--space-md);
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+      text-align: right;
+    }
+
+    /* ─── Theme toggle ───────────────────────────────────────────── */
+    .theme-toggle {
+      position: fixed;
+      top: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      color: var(--color-text-secondary);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--color-surface-hover);
+      color: var(--color-text-primary);
+    }
+
+    .theme-toggle svg { pointer-events: none; }
+
+    /* hide the icon that doesn't apply to the current mode */
+    [data-theme="light"] .icon-moon { display: none; }
+    [data-theme="dark"]  .icon-sun  { display: none; }
+    /* before any explicit theme is set, rely on system preference */
+    :root:not([data-theme]) .icon-moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) .icon-moon { display: block; }
+      :root:not([data-theme]) .icon-sun  { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark/light mode">
+    <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  </button>
+  <main class="app">
+    <header class="app-header">
+      <h1 class="app-title">My tasks</h1>
+      <p class="app-subtitle" id="subtitle">Nothing yet — add something below.</p>
+    </header>
+
+    <form class="todo-form" id="todo-form">
+      <input
+        class="todo-input"
+        id="todo-input"
+        type="text"
+        placeholder="Add a new task…"
+        autocomplete="off"
+        maxlength="200"
+      />
+      <button class="btn-add" id="btn-add" type="submit" disabled>Add</button>
+    </form>
+
+    <ul class="todo-list" id="todo-list"></ul>
+
+    <p class="todo-footer" id="todo-footer" hidden></p>
+  </main>
+
+  <script>
+    // ─── API ──────────────────────────────────────────────────────────
+    const API = "/api/todos";
+
+    async function fetchTodos() {
+      const res = await fetch(API);
+      return res.json();
+    }
+
+    async function addTodo(text) {
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      await render();
+    }
+
+    async function toggleTodo(id) {
+      await fetch(`${API}/${id}`, { method: "PATCH" });
+      await render();
+    }
+
+    async function deleteTodo(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      await render();
+    }
+
+    // ─── DOM refs ─────────────────────────────────────────────────────
+    const form     = document.getElementById("todo-form");
+    const input    = document.getElementById("todo-input");
+    const addBtn   = document.getElementById("btn-add");
+    const list     = document.getElementById("todo-list");
+    const subtitle = document.getElementById("subtitle");
+    const footer   = document.getElementById("todo-footer");
+
+    // ─── Render ───────────────────────────────────────────────────────
+    async function render() {
+      const todos = await fetchTodos();
+      list.innerHTML = "";
+
+      if (todos.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-state";
+        empty.textContent = "No tasks yet. Add one above.";
+        list.appendChild(empty);
+        subtitle.textContent = "Nothing yet — add something below.";
+        footer.hidden = true;
+        return;
+      }
+
+      todos.forEach(todo => {
+        const li       = document.createElement("li");
+        const checkbox = document.createElement("input");
+        const label    = document.createElement("label");
+        const delBtn   = document.createElement("button");
+
+        const checkId = `todo-${todo.id}`;
+
+        li.className = "todo-item" + (todo.completed ? " completed" : "");
+
+        checkbox.type      = "checkbox";
+        checkbox.className = "todo-checkbox";
+        checkbox.checked   = todo.completed;
+        checkbox.id        = checkId;
+        checkbox.setAttribute("aria-label", `Mark "${todo.text}" as ${todo.completed ? "incomplete" : "complete"}`);
+        checkbox.addEventListener("change", () => toggleTodo(todo.id));
+
+        label.className   = "todo-label";
+        label.htmlFor     = checkId;
+        label.textContent = todo.text;
+
+        delBtn.className = "btn-delete";
+        delBtn.type      = "button";
+        delBtn.setAttribute("aria-label", `Delete "${todo.text}"`);
+        delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+        delBtn.addEventListener("click", () => deleteTodo(todo.id));
+
+        li.appendChild(checkbox);
+        li.appendChild(label);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+
+      const done  = todos.filter(t => t.completed).length;
+      const total = todos.length;
+
+      subtitle.textContent = done === total
+        ? "All tasks done — great work!"
+        : `${total - done} of ${total} task${total !== 1 ? "s" : ""} remaining`;
+
+      footer.hidden      = false;
+      footer.textContent = `${done} completed`;
+    }
+
+    // ─── Events ───────────────────────────────────────────────────────
+    input.addEventListener("input", () => {
+      addBtn.disabled = input.value.trim() === "";
+    });
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addBtn.disabled = true;
+      await addTodo(text);
+      input.focus();
+    });
+
+    // ─── Theme toggle ─────────────────────────────────────────────────
+    const themeBtn = document.getElementById("theme-toggle");
+    const root = document.documentElement;
+
+    function getSystemTheme() {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function applyTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      localStorage.setItem("theme", theme);
+    }
+
+    applyTheme(localStorage.getItem("theme") || getSystemTheme());
+
+    themeBtn.addEventListener("click", () => {
+      const current = root.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    // ─── Init ─────────────────────────────────────────────────────────
+    render();
+  </script>
+</body>
+</html>
